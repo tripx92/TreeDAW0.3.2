@@ -32,7 +32,8 @@ jobs:
           p_nat = cpp / "native-lib.cpp"
           s = p_nat.read_text(encoding="utf-8")
           s = s.replace("oboe::LatencyTuner tuner{nullptr};", "std::unique_ptr<oboe::LatencyTuner> tuner;")
-          s = s.replace("tuner = oboe::LatencyTuner(*s);", "tuner = std::make_unique<oboe::LatencyTuner>(*s);")
+          s = s.replace("tuner = oboe::LatencyTuner(*out);", "tuner = std::make_unique<oboe::LatencyTuner>(*out);")
+
           s = s.replace("tuner.tune();", "if (tuner) tuner->tune();")
           p_nat.write_text(s, encoding="utf-8")
 
