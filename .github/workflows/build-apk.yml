@@ -12,6 +12,109 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - name: Auto-fix Kotlin and C++ array brackets
+        run: |
+          python3 - << 'EOF'
+          from pathlib import Path
+
+          L, R = chr(91), chr(93)
+          def b(x=""): return f"{L}{x}{R}"
+
+          kt = Path("app/src/main/java/com/minidaw/app")
+          def patch_kt(name, fn):
+              p = kt / name
+              if p.exists():
+                  p.write_text(fn(p.read_text(encoding="utf-8")), encoding="utf-8")
+
+          patch_kt("Model.kt", lambda s: s if "val arm get()" in s else s.replace(
+              "val isInst get() = type == 1",
+              f"val isInst get() = type == 1\n    val arm get() = cfg{b(10)} > 0.5f"
+          ))
+
+          patch_kt("ArrangeUi.kt", lambda s: s
+              .replace("import androidx.compose.runtime.*", "import androidx.compose.runtime.*\nimport androidx.compose.runtime.snapshots.SnapshotStateList")
+              .replace("val b = snap\n", f"val b = snap{b(0)}\n")
+              .replace("val ph = ui.snap * beatPx", f"val ph = ui.snap{b(0)} * beatPx")
+              .replace("1f - pts.value", f"1f - pts{b(0)}.value")
+              .replace("AutoPt(ui.snap, raw)", f"AutoPt(ui.snap{b(0)}, raw)")
+          )
+
+          patch_kt("CodeUi.kt", lambda s: s
+              .replace("if (meta < 0.5f) return\n            lenBeats = meta; val cnt = meta.toInt()",
+                       f"if (meta{b(0)} < 0.5f) return\n            lenBeats = meta{b(1)}; val cnt = meta{b(12)}.toInt()")
+              .replace("val voice = meta.toInt()", f"val voice = meta{b(2)}.toInt()")
+              .replace("meta / 13.99f", f"meta{b(3)} / 13.99f")
+              .replace("meta * 0.7f", f"meta{b(4)} * 0.7f")
+              .replace("if (meta > 0f) { ui.setTrack(t, Native.T_STRIP, 1f); ui.setTrack(t, Native.T_CUT, (kotlin.math.ln(meta / 20f)",
+                       f"if (meta{b(5)} > 0f) {{ ui.setTrack(t, Native.T_STRIP, 1f); ui.setTrack(t, Native.T_CUT, (kotlin.math.ln(meta{b(5)} / 20f)")
+              .replace("else if (meta > 0f) { ui.setTrack(t, Native.T_STRIP, 2f); ui.setTrack(t, Native.T_CUT, (kotlin.math.ln(meta / 20f)",
+                       f"else if (meta{b(6)} > 0f) {{ ui.setTrack(t, Native.T_STRIP, 2f); ui.setTrack(t, Native.T_CUT, (kotlin.math.ln(meta{b(6)} / 20f)")
+              .replace("if (meta > 0.5f)", f"if (meta{b(7)} > 0.5f)")
+              .replace("val target = meta * 4f", f"val target = meta{b(10)} * 4f")
+              .replace("ui.setMod(t, 0, 2, meta);", f"ui.setMod(t, 0, 2, meta{b(11)});")
+              .replace("meta.coerceAtLeast(25f)", f"meta{b(9)}.coerceAtLeast(25f)")
+          )
+
+          patch_kt("Dialogs.kt", lambda s: s.replace("val s = ui.snap;", f"val s = ui.snap{b(0)};"))
+
+          patch_kt("Extra.kt", lambda s: s
+              .replace('Regex("[^a-zA-Z0-9_\\\\-.]")', 'Regex("[^a-zA-Z0-9_.\\\\-]")')
+              .replace("if (c.toInt() >= 0) { Native.setInstrument(id, c.toInt());",
+                       f"if (c{b(16)}.toInt() >= 0) {{ Native.setInstrument(id, c{b(16)}.toInt());")
+              .replace("Native.setClipNotes(id, s, fl, fl.size / 4, arrI)",
+                       f"Native.setClipNotes(id, s, fl, fl.size / 4, arrI{b(1)})")
+              .replace("Native.setClipAudio(id, s, fl, fr, 2, rt, arrI / 4f)",
+                       f"Native.setClipAudio(id, s, fl, fr, 2, rt, arrI{b(1)} / 4f)")
+          )
+
+          patch_kt("MixerUi.kt", lambda s: s
+              .replace("VSlider(p, { ui.setMaster(0, it) }", f"VSlider(p{b(10)}, {{ ui.setMaster(0, it) }}")
+              .replace("Text(faderDb(p),", f"Text(faderDb(p{b(10)}),")
+              .replace('Btn("Lim", p > 0.5f, Modifier.fillMaxWidth().height(22.dp), Pal.orange) { ui.setMaster(3, if (p > 0.5f)',
+                       f'Btn("Lim", p{b(14)} > 0.5f, Modifier.fillMaxWidth().height(22.dp), Pal.orange) {{ ui.setMaster(3, if (p{b(14)} > 0.5f)')
+              .replace('Btn("EmptyStop", p > 0.5f, Modifier.fillMaxWidth().height(22.dp)) { ui.setMaster(5, if (p > 0.5f)',
+                       f'Btn("EmptyStop", p{b(15)} > 0.5f, Modifier.fillMaxWidth().height(22.dp)) {{ ui.setMaster(5, if (p{b(15)} > 0.5f)')
+              .replace('Btn("RecQ", p > 0.5f, Modifier.fillMaxWidth().height(22.dp)) { ui.setMaster(6, if (p > 0.5f)',
+                       f'Btn("RecQ", p{b(16)} > 0.5f, Modifier.fillMaxWidth().height(22.dp)) {{ ui.setMaster(6, if (p{b(16)} > 0.5f)')
+              .replace("HSlider(p, { ui.setMaster(1, it) }", f"HSlider(p{b(11)}, {{ ui.setMaster(1, it) }}")
+              .replace('String.format("%.1f", p)', f'String.format("%.1f", p{b(13)})')
+              .replace("HSlider((p + 12f) / 12f,", f"HSlider((p{b(13)} + 12f) / 12f,")
+              .replace("(p * 100).roundToInt()", f"(p{b(12)} * 100).roundToInt()")
+              .replace("HSlider(p, { ui.setMaster(4, it) }", f"HSlider(p{b(12)}, {{ ui.setMaster(4, it) }}")
+              .replace("Chooser(Names.stripType, c.toInt(),", f"Chooser(Names.stripType, c{b(12)}.toInt(),")
+              .replace('ParamRow("Cut", c,', f'ParamRow("Cut", c{b(13)},')
+              .replace('ParamRow("Res", c,', f'ParamRow("Res", c{b(14)},')
+              .replace('ParamRow("Drv", c,', f'ParamRow("Drv", c{b(15)},')
+              .replace('ParamRow("SndA", c,', f'ParamRow("SndA", c{b(5)},')
+              .replace('ParamRow("SndB", c,', f'ParamRow("SndB", c{b(6)},')
+              .replace("HSlider((c + 1f) / 2f,", f"HSlider((c{b(4)} + 1f) / 2f,")
+              .replace("VSlider(c, { ui.setTrack(t, Native.T_VOL, it) }", f"VSlider(c{b(3)}, {{ ui.setTrack(t, Native.T_VOL, it) }}")
+              .replace("Text(faderDb(c),", f"Text(faderDb(c{b(3)}),")
+              .replace('Btn("M", c < 0.5f, Modifier.fillMaxWidth().height(22.dp), Pal.yellow) { ui.setTrack(t, Native.T_ACTIVE, if (c > 0.5f)',
+                       f'Btn("M", c{b(7)} < 0.5f, Modifier.fillMaxWidth().height(22.dp), Pal.yellow) {{ ui.setTrack(t, Native.T_ACTIVE, if (c{b(7)} > 0.5f)')
+              .replace('Btn("S", c > 0.5f, Modifier.fillMaxWidth().height(22.dp), Pal.blue) { ui.setTrack(t, Native.T_SOLO, if (c > 0.5f)',
+                       f'Btn("S", c{b(8)} > 0.5f, Modifier.fillMaxWidth().height(22.dp), Pal.blue) {{ ui.setTrack(t, Native.T_SOLO, if (c{b(8)} > 0.5f)')
+              .replace('if (!t.isGroup) Btn("R", c > 0.5f,', f'if (!t.isGroup) Btn("R", c{b(10)} > 0.5f,')
+              .replace("Btn(lb, c.toInt() == idx,", f"Btn(lb, c{b(9)}.toInt() == idx,")
+              .replace("Chooser(Names.monitor, c.toInt(),", f"Chooser(Names.monitor, c{b(11)}.toInt(),")
+          )
+
+          patch_kt("SynthUi.kt", lambda s: s
+              .replace("path.quadraticTo(", "path.quadraticBezierTo(")
+              .replace("val ty = m.toInt()", f"val ty = m{b(0)}.toInt()")
+              .replace("Chooser(Names.modShapes, m.toInt(),", f"Chooser(Names.modShapes, m{b(2)}.toInt(),")
+              .replace('Btn(if (m > 0.5f) "Sync" else "Hz", m > 0.5f, Modifier.width(46.dp).height(22.dp)) { ui.setMod(t, s, 3, if (m > 0.5f)',
+                       f'Btn(if (m{b(3)} > 0.5f) "Sync" else "Hz", m{b(3)} > 0.5f, Modifier.width(46.dp).height(22.dp)) {{ ui.setMod(t, s, 3, if (m{b(3)} > 0.5f)')
+              .replace("HSlider(m, { ui.setMod(t, s, 1, it) }", f"HSlider(m{b(1)}, {{ ui.setMod(t, s, 1, it) }}")
+              .replace('ParamRow("Rate", m,', f'ParamRow("Rate", m{b(1)},')
+              .replace('ParamRow("Macro", m, "${(m * 100).roundToInt()}%", { ui.setMod(t, s, 4, it) }',
+                       f'ParamRow("Macro", m{b(4)}, "${{(m{b(4)} * 100).roundToInt()}}%", {{ ui.setMod(t, s, 4, it) }}')
+              .replace("val src = ro.toInt(); val tgt = ro.toInt(); val sl = ro.toInt(); val pr = ro.toInt(); val amt = ro",
+                       f"val src = ro{b(0)}.toInt(); val tgt = ro{b(1)}.toInt(); val sl = ro{b(2)}.toInt(); val pr = ro{b(3)}.toInt(); val amt = ro{b(4)}")
+          )
+          print("Kotlin patched successfully on runner!")
+          EOF
+
       - name: Set up JDK 17
         uses: actions/setup-java@v5
         with:
