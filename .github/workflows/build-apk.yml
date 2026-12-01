@@ -12,14 +12,31 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Auto-fix Kotlin and C++ array brackets
+      - name: Auto-fix Kotlin and C++ remaining lines
         run: |
           python3 - << 'EOF'
+          import re
           from pathlib import Path
 
           L, R, D = chr(91), chr(93), chr(36)
           def b(x=""): return f"{L}{x}{R}"
 
+          # 1. C++ fixes
+          cpp = Path("app/src/main/cpp")
+          p_strudel = cpp / "Strudel.h"
+          s = p_strudel.read_text(encoding="utf-8")
+          s = s.replace("(args == '\"' || args == '\\'') && args.back() == args",
+                        f"(args{b(0)} == '\"' || args{b(0)} == '\\'') && args.back() == args{b(0)}")
+          p_strudel.write_text(s, encoding="utf-8")
+
+          p_nat = cpp / "native-lib.cpp"
+          s = p_nat.read_text(encoding="utf-8")
+          s = s.replace("oboe::LatencyTuner tuner{nullptr};", "std::unique_ptr<oboe::LatencyTuner> tuner;")
+          s = s.replace("tuner = oboe::LatencyTuner(*s);", "tuner = std::make_unique<oboe::LatencyTuner>(*s);")
+          s = s.replace("tuner.tune();", "if (tuner) tuner->tune();")
+          p_nat.write_text(s, encoding="utf-8")
+
+          # 2. Kotlin fixes
           kt = Path("app/src/main/java/com/minidaw/app")
           def patch_kt(name, fn):
               p = kt / name
@@ -31,13 +48,13 @@ jobs:
               f"val isInst get() = type == 1\n    val arm get() = cfg{b(10)} > 0.5f"
           ))
 
-          patch_kt("ArrangeUi.kt", lambda s: s
-              .replace("import androidx.compose.runtime.*", "import androidx.compose.runtime.*\nimport androidx.compose.runtime.snapshots.SnapshotStateList")
-              .replace("val b = snap\n", f"val b = snap{b(0)}\n")
-              .replace("val ph = ui.snap * beatPx", f"val ph = ui.snap{b(0)} * beatPx")
-              .replace("1f - pts.value", f"1f - pts{b(0)}.value")
-              .replace("AutoPt(ui.snap, raw)", f"AutoPt(ui.snap{b(0)}, raw)")
-          )
+          patch_kt("ArrangeUi.kt", lambda s: re.sub(
+              r"\bval b = snap\b", f"val b = snap{b(0)}",
+              s.replace("import androidx.compose.runtime.*", "import androidx.compose.runtime.*\nimport androidx.compose.runtime.snapshots.SnapshotStateList")
+               .replace("val ph = ui.snap * beatPx", f"val ph = ui.snap{b(0)} * beatPx")
+               .replace("pts.value", f"pts{b(0)}.value")
+               .replace("AutoPt(ui.snap, raw)", f"AutoPt(ui.snap{b(0)}, raw)")
+          ))
 
           patch_kt("CodeUi.kt", lambda s: s
               .replace("if (meta < 0.5f) return\n            lenBeats = meta; val cnt = meta.toInt()",
@@ -58,7 +75,7 @@ jobs:
           patch_kt("Dialogs.kt", lambda s: s.replace("val s = ui.snap;", f"val s = ui.snap{b(0)};"))
 
           patch_kt("Extra.kt", lambda s: s
-              .replace('Regex("[^a-zA-Z0-9_\\\\-.]")', 'Regex("[^a-zA-Z0-9_.\\\\-]")')
+              .replace('Regex("[^a-zA-Z0-9_\\\\-.]")', 'Regex("[^a-zA-Z0-9_.-]")')
               .replace("if (c.toInt() >= 0) { Native.setInstrument(id, c.toInt());",
                        f"if (c{b(16)}.toInt() >= 0) {{ Native.setInstrument(id, c{b(16)}.toInt());")
               .replace("Native.setClipNotes(id, s, fl, fl.size / 4, arrI)",
@@ -66,7 +83,6 @@ jobs:
               .replace("Native.setClipAudio(id, s, fl, fr, 2, rt, arrI / 4f)",
                        f"Native.setClipAudio(id, s, fl, fr, 2, rt, arrI{b(1)} / 4f)")
           )
-
           patch_kt("MixerUi.kt", lambda s: s
               .replace("VSlider(p, { ui.setMaster(0, it) }", f"VSlider(p{b(10)}, {{ ui.setMaster(0, it) }}")
               .replace("Text(faderDb(p),", f"Text(faderDb(p{b(10)}),")
@@ -112,7 +128,7 @@ jobs:
               .replace("val src = ro.toInt(); val tgt = ro.toInt(); val sl = ro.toInt(); val pr = ro.toInt(); val amt = ro",
                        f"val src = ro{b(0)}.toInt(); val tgt = ro{b(1)}.toInt(); val sl = ro{b(2)}.toInt(); val pr = ro{b(3)}.toInt(); val amt = ro{b(4)}")
           )
-          print("Kotlin patched successfully on runner!")
+          print("All C++ and Kotlin fixes applied!")
           EOF
 
       - name: Set up JDK 17
