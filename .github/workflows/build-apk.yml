@@ -76,7 +76,8 @@ jobs:
           patch_kt("Dialogs.kt", lambda s: s.replace("val s = ui.snap;", f"val s = ui.snap{b(0)};"))
 
           patch_kt("Extra.kt", lambda s: s
-              .replace('Regex("[^a-zA-Z0-9_\\\\-.]")', 'Regex("[^a-zA-Z0-9_.-]")')
+              .replace(r'\-.]', '.-]')
+
               .replace("if (c.toInt() >= 0) { Native.setInstrument(id, c.toInt());",
                        f"if (c{b(16)}.toInt() >= 0) {{ Native.setInstrument(id, c{b(16)}.toInt());")
               .replace("Native.setClipNotes(id, s, fl, fl.size / 4, arrI)",
