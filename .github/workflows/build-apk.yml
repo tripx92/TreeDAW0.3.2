@@ -33,7 +33,6 @@ jobs:
           s = p_nat.read_text(encoding="utf-8")
           s = s.replace("oboe::LatencyTuner tuner{nullptr};", "std::unique_ptr<oboe::LatencyTuner> tuner;")
           s = s.replace("tuner = oboe::LatencyTuner(*out);", "tuner = std::make_unique<oboe::LatencyTuner>(*out);")
-
           s = s.replace("tuner.tune();", "if (tuner) tuner->tune();")
           p_nat.write_text(s, encoding="utf-8")
 
@@ -44,7 +43,10 @@ jobs:
               if p.exists():
                   p.write_text(fn(p.read_text(encoding="utf-8")), encoding="utf-8")
 
-          patch_kt("Model.kt", lambda s: s if "val arm get()" in s else s.replace(
+          patch_kt("Model.kt", lambda s: s.replace(
+              "var bpm by mutableFloatStateOf(175f)",
+              '@set:JvmName("setBpmRaw") var bpm by mutableFloatStateOf(175f)'
+          ).replace(
               "val isInst get() = type == 1",
               f"val isInst get() = type == 1\n    val arm get() = cfg{b(10)} > 0.5f"
           ))
@@ -77,7 +79,6 @@ jobs:
 
           patch_kt("Extra.kt", lambda s: s
               .replace(r'\-.]', '.-]')
-
               .replace("if (c.toInt() >= 0) { Native.setInstrument(id, c.toInt());",
                        f"if (c{b(16)}.toInt() >= 0) {{ Native.setInstrument(id, c{b(16)}.toInt());")
               .replace("Native.setClipNotes(id, s, fl, fl.size / 4, arrI)",
