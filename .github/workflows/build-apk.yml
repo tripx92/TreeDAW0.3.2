@@ -17,7 +17,7 @@ jobs:
           python3 - << 'EOF'
           from pathlib import Path
 
-          L, R = chr(91), chr(93)
+          L, R, D = chr(91), chr(93), chr(36)
           def b(x=""): return f"{L}{x}{R}"
 
           kt = Path("app/src/main/java/com/minidaw/app")
@@ -108,7 +108,7 @@ jobs:
               .replace("HSlider(m, { ui.setMod(t, s, 1, it) }", f"HSlider(m{b(1)}, {{ ui.setMod(t, s, 1, it) }}")
               .replace('ParamRow("Rate", m,', f'ParamRow("Rate", m{b(1)},')
               .replace('ParamRow("Macro", m, "${(m * 100).roundToInt()}%", { ui.setMod(t, s, 4, it) }',
-                       f'ParamRow("Macro", m{b(4)}, "${{(m{b(4)} * 100).roundToInt()}}%", {{ ui.setMod(t, s, 4, it) }}')
+                       f'ParamRow("Macro", m{b(4)}, "{D}{{(m{b(4)} * 100).roundToInt()}}%", {{ ui.setMod(t, s, 4, it) }}')
               .replace("val src = ro.toInt(); val tgt = ro.toInt(); val sl = ro.toInt(); val pr = ro.toInt(); val amt = ro",
                        f"val src = ro{b(0)}.toInt(); val tgt = ro{b(1)}.toInt(); val sl = ro{b(2)}.toInt(); val pr = ro{b(3)}.toInt(); val amt = ro{b(4)}")
           )
