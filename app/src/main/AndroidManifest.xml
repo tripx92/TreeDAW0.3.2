@@ -14,7 +14,7 @@
         android:allowBackup="true"
         android:label="TreeDAW"
         android:supportsRtl="false"
-        android:theme="@style/Theme.TreeDAW">
+        android:theme="@style/Theme.MiniDAW">
         <activity
             android:name=".MainActivity"
             android:exported="true"
